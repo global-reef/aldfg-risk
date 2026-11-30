@@ -90,7 +90,7 @@ cover_emm <- emmeans(m1a, ~ stability, type = "response") %>%
 p2b <- ggplot(dfg, aes(stability)) +
   geom_jitter(aes(y = round(total_biotic_cover * n_points / n_identified, 10),
                   colour = stability),
-              width = 0.14, height = 0, alpha = 0.8, size = 1.4) +
+              width = 0.14, height = 0, alpha = 0.6, size = 1.4) +
   geom_linerange(
     data = cover_emm,
     aes(ymin = asymp.LCL * 100, ymax = asymp.UCL * 100),
@@ -99,7 +99,7 @@ p2b <- ggplot(dfg, aes(stability)) +
   geom_point(
     data = cover_emm,
     aes(y = prob * 100),
-    shape = 23, size = 1.8, stroke = 0.6,
+    shape = 23, size = 2.5, 
     fill = "black", colour = "white"
   ) +
   scale_colour_manual(values = stability_cols, guide = "none") +
