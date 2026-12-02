@@ -206,8 +206,7 @@ table(framework$ecological_value, framework$action)
 
 #### C. Illustrative management cases ####
 
-example_ids <- paste("Net", c(86, 13, 45, 90, 20, 21))
-
+example_ids <- paste("Net", c(30, 17, 45, 90, 21, 20))
 framework_examples <- framework %>%
   filter(dfg_id %in% example_ids) %>%
   select(

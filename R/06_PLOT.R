@@ -52,176 +52,7 @@ theme_composite <- theme(plot.tag = element_text(face = "bold", size = 11))
 # Study area and survey locations prepared separately in QGIS.
 
 
-### 03. FIGURE 2: BENTHIC INTEGRATION ####
-
-#### A. Benthic category occurrence and cover ####
-
-cover_order <- rev(cover_summary$category)
-
-p_occurrence <- ggplot(cover_summary, aes(occurrence, category, fill = category)) +
-  geom_col(width = 0.65) +
-  geom_text(aes(label = n_present), hjust = -0.15, size = 3) +
-  scale_fill_manual(values = benthic_cols, guide = "none") +
-  scale_y_discrete(limits = cover_order) +
-  scale_x_continuous(breaks = seq(0, 100, 25),
-                     expand = expansion(mult = c(0, 0.10))) +
-  labs(x = "Occurrence (%)", y = NULL)
-
-p_conditional_cover <- ggplot(filter(cover_long, cover > 0),
-                              aes(cover, category, colour = category)) +
-  geom_jitter(width = 0, height = 0.16, size = 1.7, alpha = 0.4) +
-  geom_segment(data = cover_summary,
-               aes(x = q25_present, xend = q75_present, y = category, yend = category),
-               linewidth = 1) +
-  geom_point(data = cover_summary, aes(x = median_present),
-             shape = 23, size = 1.8, stroke = 0.6, fill = "white", colour = "black") +
-  scale_colour_manual(values = benthic_cols, guide = "none") +
-  scale_y_discrete(limits = cover_order) +
-  labs(x = "Benthic cover (%)", y = NULL)
-
-
-#### B. Total biotic cover ####
-
-# Match observed cover to the identified-point denominator used in O1A.
-cover_emm <- emmeans(m1a, ~ stability, type = "response") %>%
-  summary(infer = c(TRUE, FALSE)) %>%
-  as.data.frame()
-
-p2b <- ggplot(dfg, aes(stability)) +
-  geom_jitter(aes(y = round(total_biotic_cover * n_points / n_identified, 10),
-                  colour = stability),
-              width = 0.14, height = 0, alpha = 0.6, size = 1.4) +
-  geom_linerange(
-    data = cover_emm,
-    aes(ymin = asymp.LCL * 100, ymax = asymp.UCL * 100),
-    colour = "black", linewidth = 0.5
-  ) +
-  geom_point(
-    data = cover_emm,
-    aes(y = prob * 100),
-    shape = 23, size = 2.5, 
-    fill = "black", colour = "white"
-  ) +
-  scale_colour_manual(values = stability_cols, guide = "none") +
-  scale_y_continuous(breaks = seq(0, 100, 25)) +
-  coord_cartesian(ylim = c(0, 100)) +
-  labs(x = "Structural stability", y = "Biotic cover (%)")
-
-
-#### C. Benthic category richness ####
-
-# Predictions at mean photographic effort and the most common physical
-# condition: semi-stable gear with high degradation.
-richness_predictions <- tibble(
-  cover_sediment = seq(min(dfg$cover_sediment),
-                       max(dfg$cover_sediment), length.out = 100),
-  stability = factor("Semi-stable", levels = levels(dfg$stability)),
-  degradation = factor("High", levels = levels(dfg$degradation)),
-  log_effort = mean(dfg$log_effort),
-  site = dfg$site[1]
-)
-
-richness_pred <- predict(m1c, newdata = richness_predictions,
-                         type = "link", re.form = NA, se.fit = TRUE)
-
-richness_predictions <- richness_predictions %>%
-  mutate(
-    predicted = exp(richness_pred$fit),
-    lower_CL = exp(richness_pred$fit - qnorm(0.975) * richness_pred$se.fit),
-    upper_CL = exp(richness_pred$fit + qnorm(0.975) * richness_pred$se.fit)
-  )
-
-p2c <- ggplot(dfg, aes(cover_sediment, benthic_richness)) +
-  geom_ribbon(
-    data = richness_predictions,
-    aes(x = cover_sediment, ymin = lower_CL, ymax = upper_CL),
-    inherit.aes = FALSE, fill = "#477F91", alpha = 0.2
-  ) +
-  geom_point(colour = "#477F91", alpha = 0.4, size = 1.7,
-             position = position_jitter(height = 0.08, width = 0)) +
-  geom_line(data = richness_predictions,
-            aes(y = predicted), colour = "#1F4E6B", linewidth = 0.9) +
-  scale_y_continuous(breaks = seq(0, 9, 3)) +
-  coord_cartesian(ylim = c(-0.1, 9.1)) +
-  labs(x = "Sediment cover (%)", y = "Benthic richness")
-
-rm(richness_pred)
-
-
-#### D. Assemble Figure 2 ####
-
-fig2 <- wrap_plots(A = p_occurrence, B = p2b, C = p_conditional_cover, D = p2c,
-                   design = "AB\nCD", heights = c(1, 1), widths = c(1.6, 1)) +
-  plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")")
-
-print(fig2)
-
-
-### 04. FIGURE 3: CORAL AND ASSOCIATED FAUNA ABUNDANCE ####
-
-#### A. Coral abundance and recruitment ####
-
-# Total coral abundance includes recruits.
-coral_summary <- dfg %>%
-  group_by(stability) %>%
-  summarise(
-    Recruits = mean(coral_recruits),
-    `Other corals` = mean(coral_abundance - coral_recruits),
-    .groups = "drop"
-  ) %>%
-  pivot_longer(-stability, names_to = "coral_group",
-               values_to = "mean_abundance") %>%
-  mutate(coral_group = factor(coral_group,
-                              levels = c("Other corals", "Recruits")))
-
-p3a <- ggplot(coral_summary,
-              aes(stability, mean_abundance, fill = coral_group)) +
-  geom_col(width = 0.65, colour = "white", linewidth = 0.3) +
-  scale_fill_manual(
-    values = coral_cols,
-    breaks = c("Recruits", "Other corals"),
-    labels = c("Coral recruits <5 cm", "Corals ≥5 cm")
-  ) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
-  labs(x = "Structural stability",
-       y = "Mean coral abundance per ALDFG item", fill = NULL)
-
-
-#### B. Associated fauna by stability ####
-
-p3b <- ggplot(dfg, aes(stability, fauna_abundance)) +
-  geom_jitter(aes(colour = stability), width = 0.16, height = 0,
-              size = 1.8, alpha = 0.5) +
-  stat_summary(fun = mean, geom = "point",
-               shape = 23, size = 3, fill = "black", colour = "white") +
-  scale_colour_manual(values = stability_cols, guide = "none") +
-  scale_y_continuous(limits = c(0, NA)) +
-  labs(x = "Structural stability", y = "Associated fauna")
-
-
-#### C. Associated fauna by degradation ####
-
-p3c <- ggplot(dfg, aes(degradation, fauna_abundance)) +
-  geom_jitter(aes(colour = degradation), width = 0.16, height = 0,
-              size = 1.8, alpha = 0.5) +
-  stat_summary(fun = mean, geom = "point",
-               shape = 23, size = 3, fill = "black", colour = "white") +
-  scale_colour_manual(values = degradation_cols, guide = "none") +
-  scale_y_continuous(limits = c(0, NA)) +
-  labs(x = "Degree of degradation", y = "Associated fauna")
-
-
-#### D. Assemble Figure 3 ####
-
-fig3 <- wrap_plots(A = p3a, B = p3b, C = p3c,
-                   design = "AB\nAC", widths = c(1.15, 1)) +
-  plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")") &
-  theme_composite
-
-print(fig3)
-
-
-### 05. FIGURE 4: REMOVAL PRIORITISATION FRAMEWORK ####
+### 03. FIGURE 2: REMOVAL PRIORITISATION FRAMEWORK ####
 
 matrix_plot_data <- decision_matrix %>%
   mutate(
@@ -270,7 +101,7 @@ score_cols <- c(
 
 #### A. Entanglement risk ####
 
-p4a <- ggplot(risk_matrix, aes(degradation, stability)) +
+p2a <- ggplot(risk_matrix, aes(degradation, stability)) +
   geom_tile(aes(fill = risk_scale), colour = "white", linewidth = 0.8) +
   geom_text(aes(label = risk_scale, colour = risk_scale >= 4), size = 4.5) +
   scale_fill_gradientn(colours = heatmap_cols, limits = c(1, 5)) +
@@ -291,7 +122,7 @@ ecological_matrix <- tribble(
   "Recruit abundance",         "0",   "1–5",   "≥6",
   "Hard coral cover (%)",      "<10", "10–30", ">30",
   "Combined benthic richness", "0–2", "3–5",   "≥6",
-  "Associated fauna",          "0",   "1–5",   "≥6"
+  "Cryptobenthic fauna",          "0",   "1–5",   "≥6"
 ) %>%
   pivot_longer(-metric, names_to = "score", values_to = "threshold") %>%
   mutate(
@@ -300,11 +131,11 @@ ecological_matrix <- tribble(
       "Recruit abundance",
       "Hard coral cover (%)",
       "Combined benthic richness",
-      "Associated fauna"
+      "Cryptobenthic fauna"
     )))
   )
 
-p4b <- ggplot(ecological_matrix, aes(score, metric)) +
+p2b <- ggplot(ecological_matrix, aes(score, metric)) +
   geom_tile(aes(fill = score), colour = "white", linewidth = 0.8) +
   geom_text(aes(label = threshold, colour = score == "2"), size = 4.2) +
   scale_fill_manual(values = score_cols, drop = FALSE) +
@@ -327,7 +158,7 @@ p4b <- ggplot(ecological_matrix, aes(score, metric)) +
 
 #### C. Prioritisation matrix ####
 
-p4c <- ggplot(matrix_plot_data, aes(risk_group, value_group)) +
+p2c <- ggplot(matrix_plot_data, aes(risk_group, value_group)) +
   geom_tile(aes(fill = action), colour = "white", linewidth = 0.8) +
   geom_text(
     aes(
@@ -354,16 +185,261 @@ p4c <- ggplot(matrix_plot_data, aes(risk_group, value_group)) +
 
 #### D. Assemble ####
 
-fig4 <- wrap_plots(A = p4a, B = p4b, C = p4c,
+fig2 <- wrap_plots(A = p2a, B = p2b, C = p2c,
                    design = "AB\nCC", heights = c(1, 1.15)) +
   plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")")
+
+print(fig2)
+
+
+### 04. FIGURE 3: BENTHIC INTEGRATION ####
+
+#### A. Benthic category occurrence and cover ####
+
+cover_order <- rev(cover_summary$category)
+
+p_occurrence <- ggplot(cover_summary, aes(occurrence, category, fill = category)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = n_present), hjust = -0.15, size = 3) +
+  scale_fill_manual(values = benthic_cols, guide = "none") +
+  scale_y_discrete(limits = cover_order) +
+  scale_x_continuous(breaks = seq(0, 100, 25),
+                     expand = expansion(mult = c(0, 0.10))) +
+  labs(x = "Occurrence (%)", y = NULL)
+
+p_conditional_cover <- ggplot(filter(cover_long, cover > 0),
+                              aes(cover, category, colour = category)) +
+  geom_jitter(width = 0, height = 0.16, size = 1.7, alpha = 0.4) +
+  geom_segment(data = cover_summary,
+               aes(x = q25_present, xend = q75_present, y = category, yend = category),
+               linewidth = 1) +
+  geom_point(data = cover_summary, aes(x = median_present),
+             shape = 23, size = 1.8, stroke = 0.6, fill = "white", colour = "black") +
+  scale_colour_manual(values = benthic_cols, guide = "none") +
+  scale_y_discrete(limits = cover_order) +
+  labs(x = "Benthic cover (%)", y = NULL)
+
+
+#### B. Total biotic cover ####
+
+# Match observed cover to the identified-point denominator used in O1A.
+cover_emm <- emmeans(m1a, ~ stability, type = "response") %>%
+  summary(infer = c(TRUE, FALSE)) %>%
+  as.data.frame()
+
+p3b <- ggplot(dfg, aes(stability)) +
+  geom_jitter(aes(y = round(total_biotic_cover * n_points / n_identified, 10),
+                  colour = stability),
+              width = 0.14, height = 0, alpha = 0.6, size = 1.4) +
+  geom_linerange(
+    data = cover_emm,
+    aes(ymin = asymp.LCL * 100, ymax = asymp.UCL * 100),
+    colour = "black", linewidth = 0.5
+  ) +
+  geom_point(
+    data = cover_emm,
+    aes(y = prob * 100),
+    shape = 23, size = 2.5, 
+    fill = "black", colour = "white"
+  ) +
+  scale_colour_manual(values = stability_cols, guide = "none") +
+  scale_y_continuous(breaks = seq(0, 100, 25)) +
+  coord_cartesian(ylim = c(0, 100)) +
+  labs(x = "Structural stability", y = "Biotic cover (%)")
+
+
+#### C. Benthic category richness ####
+
+# Predictions at mean photographic effort and the most common physical
+# condition: semi-stable gear with high degradation.
+richness_predictions <- tibble(
+  cover_sediment = seq(min(dfg$cover_sediment),
+                       max(dfg$cover_sediment), length.out = 100),
+  stability = factor("Semi-stable", levels = levels(dfg$stability)),
+  degradation = factor("High", levels = levels(dfg$degradation)),
+  log_effort = mean(dfg$log_effort),
+  site = dfg$site[1]
+)
+
+richness_pred <- predict(m1c, newdata = richness_predictions,
+                         type = "link", re.form = NA, se.fit = TRUE)
+
+richness_predictions <- richness_predictions %>%
+  mutate(
+    predicted = exp(richness_pred$fit),
+    lower_CL = exp(richness_pred$fit - qnorm(0.975) * richness_pred$se.fit),
+    upper_CL = exp(richness_pred$fit + qnorm(0.975) * richness_pred$se.fit)
+  )
+
+p3c <- ggplot(dfg, aes(cover_sediment, benthic_richness)) +
+  geom_ribbon(
+    data = richness_predictions,
+    aes(x = cover_sediment, ymin = lower_CL, ymax = upper_CL),
+    inherit.aes = FALSE, fill = "#477F91", alpha = 0.2
+  ) +
+  geom_point(colour = "#477F91", alpha = 0.4, size = 1.7,
+             position = position_jitter(height = 0.08, width = 0)) +
+  geom_line(data = richness_predictions,
+            aes(y = predicted), colour = "#1F4E6B", linewidth = 0.9) +
+  scale_y_continuous(breaks = seq(0, 9, 3)) +
+  coord_cartesian(ylim = c(-0.1, 9.1)) +
+  labs(x = "Sediment cover (%)", y = "Benthic richness")
+
+rm(richness_pred)
+
+
+#### D. Assemble Figure 3 ####
+
+fig3 <- wrap_plots(A = p_occurrence, B = p3b, C = p_conditional_cover, D = p3c,
+                   design = "AB\nCD", heights = c(1, 1), widths = c(1.6, 1)) +
+  plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")")
+
+print(fig3)
+
+
+### 05. FIGURE 4: CORAL AND CRYPTOBENTHIC FAUNA ABUNDANCE ####
+
+#### A. Coral abundance and recruitment ####
+
+# Total coral abundance includes recruits.
+coral_summary <- dfg %>%
+  group_by(stability) %>%
+  summarise(
+    Recruits = mean(coral_recruits),
+    `Other corals` = mean(coral_abundance - coral_recruits),
+    .groups = "drop"
+  ) %>%
+  pivot_longer(-stability, names_to = "coral_group",
+               values_to = "mean_abundance") %>%
+  mutate(coral_group = factor(coral_group,
+                              levels = c("Other corals", "Recruits")))
+
+p4a <- ggplot(coral_summary,
+              aes(stability, mean_abundance, fill = coral_group)) +
+  geom_col(width = 0.65, colour = "white", linewidth = 0.3) +
+  scale_fill_manual(
+    values = coral_cols,
+    breaks = c("Recruits", "Other corals"),
+    labels = c("Coral recruits <5 cm", "Corals ≥5 cm")
+  ) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
+  labs(x = "Structural stability",
+       y = "Mean coral abundance per ALDFG item", fill = NULL)
+
+
+#### B. Cryptobenthic fauna by stability ####
+
+p4b <- ggplot(dfg, aes(stability, fauna_abundance)) +
+  geom_jitter(aes(colour = stability), width = 0.16, height = 0,
+              size = 1.8, alpha = 0.5) +
+  stat_summary(fun = mean, geom = "point",
+               shape = 23, size = 3, fill = "black", colour = "white") +
+  scale_colour_manual(values = stability_cols, guide = "none") +
+  scale_y_continuous(limits = c(0, NA)) +
+  labs(x = "Structural stability", y = "Cryptobenthic fauna")
+
+
+#### C. Cryptobenthic fauna by degradation ####
+
+p4c <- ggplot(dfg, aes(degradation, fauna_abundance)) +
+  geom_jitter(aes(colour = degradation), width = 0.16, height = 0,
+              size = 1.8, alpha = 0.5) +
+  stat_summary(fun = mean, geom = "point",
+               shape = 23, size = 3, fill = "black", colour = "white") +
+  scale_colour_manual(values = degradation_cols, guide = "none") +
+  scale_y_continuous(limits = c(0, NA)) +
+  labs(x = "Degree of degradation", y = "Cryptobenthic fauna")
+
+
+#### D. Assemble Figure 4 ####
+
+fig4 <- wrap_plots(A = p4a, B = p4b, C = p4c,
+                   design = "AB\nAC", widths = c(1.15, 1)) +
+  plot_annotation(tag_levels = "a", tag_prefix = "(", tag_suffix = ")") &
+  theme_composite
 
 print(fig4)
 
 
-# Figure 5 photographic cases deferred until selection of final images.
+### 06. FIGURE 5: ILLUSTRATIVE MANAGEMENT CASES ####
 
-### 06. FIGURE S1: INDIVIDUAL BENTHIC COMPOSITION ####
+#### A. Prepare case data ####
+
+case_data <- tribble(
+  ~dfg_id, ~photo_file,
+  "Net 30", "net30.jpg",
+  "Net 17", "net17.jpg",
+  "Net 45", "net45.JPG",
+  "Net 90", "net90.JPG",
+  "Net 21", "net21.3.JPG",
+  "Net 20", "net20.JPG"
+) %>%
+  left_join(framework, by = "dfg_id") %>%
+  mutate(photo_path = file.path(data_raw_dir, "example nets", photo_file))
+
+stopifnot(all(file.exists(case_data$photo_path)), !anyNA(case_data$action),
+          all(table(case_data$action) == 2))
+
+#### B. Photographic panels ####
+
+plot_management_case <- function(i) {
+  item <- case_data[i, ]
+  photo <- magick::image_read(item$photo_path) %>%
+    magick::image_orient() %>%
+    magick::image_resize("1600x1600^") %>%
+    magick::image_crop("1600x1600+0+0", gravity = "center")
+  photo_grob <- grid::rasterGrob(as.raster(photo), interpolate = TRUE)
+  
+  ggplot() +
+    annotation_custom(photo_grob, xmin = 0, xmax = 1, ymin = 0.65, ymax = 1.65) +
+    annotate("label", x = 0.025, y = 1.625, label = paste0("(", letters[i], ")"),
+             hjust = 0, vjust = 1, size = 3.5, fontface = "bold", fill = "white", linewidth = 0) +
+    annotate("text", x = 0.5, y = 0.59,
+             label = paste(item$dfg_id), fontface = "bold", size = 3.3) +
+    annotate("text", x = 0.5, y = 0.51, label = paste(item$stability, "|", item$degradation), size = 3) +
+    annotate("rect", xmin = 0, xmax = 1, ymin = 0.36, ymax = 0.45,
+             fill = action_cols[as.character(item$action)], colour = NA) +
+    annotate("text", x = 0.5, y = 0.405,
+             label = paste0("Risk: ", item$risk_scale, "/5   |   Value: ", item$ecological_value, "/8"),
+             fontface = "bold", size = 3.1,
+             colour = if_else(item$action == "Low removal priority", "white", "grey20")) +
+    annotate("text", x = 0.025, y = seq(0.28, 0.04, length.out = 4),
+             label = c("Coral recruits", "Hard coral cover", "Combined richness", "Cryptobenthic fauna"),
+             hjust = 0, size = 3, colour = "grey30") +
+    annotate("text", x = 0.975, y = seq(0.28, 0.04, length.out = 4),
+             label = c(item$coral_recruits, sprintf("%.1f%%", item$cover_hard_coral),
+                       item$combined_benthic_richness, item$fauna_abundance),
+             hjust = 1, size = 3, fontface = "bold") +
+    coord_fixed(xlim = c(0, 1), ylim = c(0, 1.65), expand = FALSE) +
+    theme_void() + theme(plot.margin = margin(4, 4, 4, 4))
+}
+
+#### C. Management headings ####
+
+plot_management_heading <- function(action) {
+  ggplot() +
+    annotate("rect", xmin = 0, xmax = 1, ymin = 0, ymax = 1, fill = action_cols[action]) +
+    annotate("text", x = 0.5, y = 0.5, label = action, fontface = "bold", size = 3.5,
+             colour = if_else(action == "Low removal priority", "white", "grey20")) +
+    coord_cartesian(xlim = c(0, 1), ylim = c(0, 1), expand = FALSE) +
+    theme_void() + theme(plot.margin = margin(0, 4, 0, 4))
+}
+
+#### D. Assemble Figure 5 ####
+
+fig5 <- wrap_plots(
+  A = plot_management_heading("Prioritise removal"),
+  B = plot_management_heading("Monitor"),
+  C = plot_management_heading("Low removal priority"),
+  D = plot_management_case(1), E = plot_management_case(3), F = plot_management_case(5),
+  G = plot_management_case(2), H = plot_management_case(4), I = plot_management_case(6),
+  design = "ABC\nDEF\nGHI", heights = c(0.12, 1, 1)
+)
+
+print(fig5)
+
+
+### 07. FIGURE S1: INDIVIDUAL BENTHIC COMPOSITION ####
 
 #### A. Prepare composition data ####
 
@@ -423,7 +499,7 @@ figS1 <- (
 print(figS1)
 
 
-### 07. FIGURE S2: BENTHIC CATEGORY COVER HEATMAP ####
+### 08. FIGURE S2: BENTHIC CATEGORY COVER HEATMAP ####
 
 #### A. Mean observed percentage cover ####
 
@@ -495,7 +571,7 @@ print(figS2)
 
 
 
-### 08. FIGURE S3: NMDS ORDINATION ####
+### 09. FIGURE S3: NMDS ORDINATION ####
 
 nmds_data <- as.data.frame(vegan::scores(nmds1b, display = "sites")) %>%
   bind_cols(dfg %>% select(dfg_id, stability, degradation))
@@ -519,14 +595,15 @@ figS3 <- ggplot(nmds_data, aes(NMDS1, NMDS2, colour = stability)) +
 print(figS3)
 
 
-### 09. SAVE ALL FIGURES ####
+### 10. SAVE ALL FIGURES ####
 
 figures_dir <- file.path(plots_dir, "manuscript")
 dir.create(figures_dir, recursive = TRUE, showWarnings = FALSE)
 
-save_figure(fig2, "Fig2_benthic_integration", "half", dir = figures_dir)
-save_figure(fig3, "Fig3_ecological_value", "half", dir = figures_dir)
-save_figure(fig4, "Fig4_removal_framework", "half", dir = figures_dir)
+save_figure(fig2, "Fig2_removal_framework", "half", dir = figures_dir)
+save_figure(fig3, "Fig3_benthic_integration", "half", dir = figures_dir)
+save_figure(fig4, "Fig4_ecological_value", "half", dir = figures_dir)
+save_figure(fig5, "Fig5_example_management_cases", "full", dir = figures_dir)
 save_figure(figS1, "FigS1_benthic_composition", "full", dir = figures_dir)
 save_figure(figS2, "FigS2_benthic_heatmap", "half", dir = figures_dir)
 save_figure(figS3, "FigS3_NMDS", "half", dir = figures_dir)

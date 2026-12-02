@@ -16,7 +16,7 @@ attached base packages:
 [1] stats     graphics  grDevices utils     datasets  methods   base     
 
 other attached packages:
- [1] mvabund_4.2.8      beepr_2.0.1        forcats_1.0.1      stringr_1.6.0      dplyr_1.2.1       
+ [1] beepr_2.0.1        mvabund_4.2.8      forcats_1.0.1      stringr_1.6.0      dplyr_1.2.1       
  [6] purrr_1.2.2        readr_2.2.0        tidyr_1.3.2        tibble_3.3.1       ggplot2_4.0.4     
 [11] tidyverse_2.0.0    patchwork_1.3.2    vegan_2.7-8        permute_0.10-0     emmeans_2.0.4     
 [16] performance_0.19.0 DHARMa_0.5.1       glmmTMB_1.1.15.2   readxl_1.6.0       lubridate_1.9.5   
@@ -41,7 +41,7 @@ loaded via a namespace (and not attached):
 [61] insight_1.7.0       generics_0.1.4      vroom_1.7.1         hms_1.1.4          
 [65] scales_1.4.0        minqa_1.2.8         xtable_1.8-8        glue_1.8.1         
 [69] tools_4.6.1         lme4_2.1-0          mvtnorm_1.4-2       grid_4.6.1         
-[73] rbibutils_2.4.1     datawizard_1.5.0    nlme_3.1-172        cli_3.6.6          
-[77] textshaping_1.0.5   gtable_0.3.6        tweedie_3.2.2       digest_0.6.39      
-[81] TH.data_1.1-5       farver_2.1.2        htmltools_0.5.9     lifecycle_1.0.5    
-[85] mime_0.13           statmod_1.5.2       bit64_4.8.6         MASS_7.3-66        
+[73] rbibutils_2.4.1     nlme_3.1-172        cli_3.6.6           textshaping_1.0.5  
+[77] gtable_0.3.6        tweedie_3.2.2       digest_0.6.39       TH.data_1.1-5      
+[81] farver_2.1.2        htmltools_0.5.9     lifecycle_1.0.5     mime_0.13          
+[85] statmod_1.5.2       bit64_4.8.6         MASS_7.3-66        
