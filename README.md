@@ -74,7 +74,7 @@ Gear surface area is included as a log-transformed covariate rather than an offs
 
 Potential entanglement risk (1–5) is derived from structural stability and degree of degradation. Ecological value (0–8) is calculated from four equally weighted biological metrics: coral recruit abundance, hard coral cover, combined benthic richness and cryptobenthic fauna abundance.
 
-![ALDFG removal prioritisation framework](docs/figures/Fig2_removal_framework.png)
+![ALDFG removal prioritisation framework](Fig2_removal_framework.png)
 
 *Figure 2. Potential entanglement risk scoring, ecological value scoring and the management decision matrix.*
 
@@ -199,7 +199,6 @@ Session information and R package citations are exported to the `stats/` directo
 | S2 | Benthic category cover heatmap |
 | S3 | NMDS ordination |
 
-To explore alternative examples for Figure 5, inspect the `framework` object and modify the `case_data` table in the Figure 5 section of `06_PLOT.R`. Retain two items per management outcome in the specified row order and ensure photograph filenames match the corresponding ALDFG IDs in `data/raw/example nets/`. Rerun `06_PLOT.R` in the existing analysis session; update `example_ids` in `05_RESULTS.R` once the final selection is agreed.
 
 ---
 
