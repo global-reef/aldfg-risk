@@ -364,12 +364,11 @@ print(fig4)
 ### 06. FIGURE 5: ILLUSTRATIVE MANAGEMENT CASES ####
 
 #### A. Prepare case data ####
-
 case_data <- tribble(
   ~dfg_id, ~photo_file,
-  "Net 30", "net30.jpg",
+  "Net 72", "net72.jpg",
   "Net 17", "net17.jpg",
-  "Net 45", "net45.JPG",
+  "Net 100", "net100.JPG",
   "Net 90", "net90.JPG",
   "Net 21", "net21.3.JPG",
   "Net 20", "net20.JPG"

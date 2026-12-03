@@ -26,3 +26,25 @@ framework %>%
   )) %>%
   count(risk_scale, value_group) %>%
   pivot_wider(names_from = value_group, values_from = n, values_fill = 0)
+
+
+framework %>%
+  filter(action == "Prioritise removal", stability == "Mobile", degradation =="High", risk_scale =="5") %>%
+  select(dfg_id, dfg_type, stability,  degradation,
+         risk_scale, coral_recruits, cover_hard_coral,
+         combined_benthic_richness, fauna_abundance,
+         ecological_value, action) %>%
+  View()
+#net 29 or 72, which is even better instead of net 30
+
+
+framework %>%
+  filter(action == "Monitor") %>%
+  select(dfg_id, dfg_type, stability,  degradation,
+         risk_scale, coral_recruits, cover_hard_coral,
+         combined_benthic_richness, fauna_abundance,
+         ecological_value, action) %>%
+  View()
+
+
+#net 100 might be better instead of 45 in the figure
